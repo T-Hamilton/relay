@@ -4,7 +4,8 @@
 import { eventChannel, type EventChannel } from "redux-saga";
 import { call, cancelled, put, take, takeLatest } from "redux-saga/effects";
 
-import { EDGE_API } from "@/lib/config";
+import { DEMO, EDGE_API } from "@/lib/config";
+import * as demo from "@/lib/demo";
 import type { Metrics, Triage } from "@/lib/types";
 import { api } from "./api";
 import {
@@ -20,9 +21,18 @@ import {
 } from "./triageSlice";
 
 // ── 1. Live metrics over SSE ────────────────────────────────────────────────
-function createMetricsChannel(url: string): EventChannel<Metrics> {
+function createMetricsChannel(): EventChannel<Metrics> {
+  // Demo: emit simulated metrics on an interval instead of a real EventSource.
+  if (DEMO) {
+    return eventChannel<Metrics>((emit) => {
+      let tick = 0;
+      emit(demo.computeMetrics(++tick));
+      const id = setInterval(() => emit(demo.computeMetrics(++tick)), 2000);
+      return () => clearInterval(id);
+    });
+  }
   return eventChannel<Metrics>((emit) => {
-    const source = new EventSource(url);
+    const source = new EventSource(`${EDGE_API}/metrics/stream`);
     source.onmessage = (event: MessageEvent) => {
       try {
         emit(JSON.parse(event.data) as Metrics);
@@ -37,10 +47,7 @@ function createMetricsChannel(url: string): EventChannel<Metrics> {
 
 function* metricsSaga() {
   yield put(metricsConnecting());
-  const channel: EventChannel<Metrics> = yield call(
-    createMetricsChannel,
-    `${EDGE_API}/metrics/stream`
-  );
+  const channel: EventChannel<Metrics> = yield call(createMetricsChannel);
   try {
     while (true) {
       const data: Metrics = yield take(channel);
@@ -57,13 +64,19 @@ function* metricsSaga() {
 function* triageWorkflow(action: ReturnType<typeof triageRequested>) {
   const { ticketId, title, description } = action.payload;
   try {
-    const res: Response = yield call(fetch, `${EDGE_API}/triage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, description }),
-    });
-    if (!res.ok) throw new Error(`triage service returned ${res.status}`);
-    const result: Triage = yield call([res, res.json]);
+    let result: Triage;
+    if (DEMO) {
+      yield call(() => new Promise((r) => setTimeout(r, 450))); // feel the work
+      result = demo.triage(title, description);
+    } else {
+      const res: Response = yield call(fetch, `${EDGE_API}/triage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, description }),
+      });
+      if (!res.ok) throw new Error(`triage service returned ${res.status}`);
+      result = yield call([res, res.json]);
+    }
     yield put(triageSucceeded(result));
 
     // Apply the AI's priority suggestion back to the Django record.

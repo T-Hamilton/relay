@@ -194,6 +194,27 @@ textarea, .input {
 .login-wrap label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
 .error { color: var(--urgent); font-size: 13px; margin-top: 8px; }
 
+/* Demo badge */
+.demo-badge {
+  position: fixed;
+  bottom: 14px;
+  right: 14px;
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(20, 24, 33, 0.95);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  padding: 8px 12px;
+  border-radius: 20px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+  transition: border-color 0.15s, color 0.15s;
+}
+.demo-badge:hover { border-color: var(--accent); color: var(--text); }
+.demo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--high); }
+
 @media (max-width: 760px) {
   .metrics { grid-template-columns: repeat(2, 1fr); }
   .detail-grid { grid-template-columns: 1fr; }

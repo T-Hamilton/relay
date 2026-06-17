@@ -2,8 +2,15 @@
 // login() POSTs to Django's token endpoint, then loads the user profile.
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 
-import { DJANGO_API, TOKEN_KEY } from "@/lib/config";
+import { DEMO, DJANGO_API, TOKEN_KEY } from "@/lib/config";
 import type { UserRef } from "@/lib/types";
+
+const DEMO_USER: UserRef = {
+  id: 1,
+  username: "agent",
+  first_name: "Demo",
+  last_name: "Agent",
+};
 
 interface AuthState {
   token: string | null;
@@ -31,6 +38,14 @@ interface Session {
 export const login = createAsyncThunk<Session, Creds, { rejectValue: string }>(
   "auth/login",
   async ({ username, password }, { rejectWithValue }) => {
+    if (DEMO) {
+      if (username === "agent" && password === "relay12345") {
+        if (typeof window !== "undefined")
+          localStorage.setItem(TOKEN_KEY, "demo-token");
+        return { token: "demo-token", user: DEMO_USER };
+      }
+      return rejectWithValue("Invalid username or password");
+    }
     const res = await fetch(`${DJANGO_API}/auth/token/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -58,6 +73,7 @@ export const bootstrapAuth = createAsyncThunk<Session | null, void>(
     if (typeof window === "undefined") return null;
     const token = localStorage.getItem(TOKEN_KEY);
     if (!token) return null;
+    if (DEMO) return { token, user: DEMO_USER };
     const meRes = await fetch(`${DJANGO_API}/me/`, {
       headers: { Authorization: `Token ${token}` },
     });
