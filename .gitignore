@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+db.sqlite3
+.venv/
+venv/
+
+# Node / Next
+node_modules/
+.next/
+out/
+npm-debug.log*
+
+# Env
+.env
+.env.local
+
+# OS
+.DS_Store
